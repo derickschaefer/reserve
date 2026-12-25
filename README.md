@@ -80,7 +80,9 @@ Federal Reserve Bank of St. Louis FRED® API.
 - ✅ 62.4% aggregate coverage across `cmd` + `internal` packages
 - ✅ Contract tests for CLI commands
 - ✅ Integration tests for core workflows
-- 🚧 Expanding coverage for rendering and API layers
+- ✅ Registry API client tests for catalog, collection, workflow retrieval, and bearer-token behavior
+- 🚧 Expanding rendering coverage
+- 🚧 Authentication, FRED-key enrollment, token lifecycle, and Cloudflare API tests planned for v1.2.3 implementation
 
 ---
 
