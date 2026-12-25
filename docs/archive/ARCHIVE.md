@@ -14,6 +14,7 @@ material.
 | [`DEVPLAN.md`](DEVPLAN.md) | Original phased implementation plan; the actual release sequence has moved beyond this plan. | [`CHANGELOG.md`](../../CHANGELOG.md), current code, and the v1.2.3 API decision register |
 | [`v1.2.1-status.md`](v1.2.1-status.md) | Historical checkpoint for the v1.2.1 workflow-repository foundation. | [`workflow-repositories.md`](../workflow-repositories.md) |
 | [`v1.2.2-preview.md`](v1.2.2-preview.md) | Historical description of the v1.2.2 read-only workflow API preview. | [`workflow-repositories.md`](../workflow-repositories.md) and [`v1.2.3-api-decisions.md`](../v1.2.3-api-decisions.md) |
+| [`RELEASE_NOTES-v1.2.2.md`](RELEASE_NOTES-v1.2.2.md) | Published release notes for the v1.2.2 workflow API preview. | Current draft [`RELEASE_NOTES.md`](../../RELEASE_NOTES.md) |
 | [`release-notes-template.md`](release-notes-template.md) | Release-writing instructions retained for reference rather than treated as project status. | `release-manifest.json` and the release process |
 
 ## Archive policy

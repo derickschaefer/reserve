@@ -1,5 +1,5 @@
 BINARY   := reserve
-VERSION  := v1.2.2
+VERSION  := v1.2.3
 RELEASE_TAG ?= $(VERSION)
 GOCACHE_DIR := $(CURDIR)/.gocache
 GOMODCACHE_DIR := $(CURDIR)/.gomodcache

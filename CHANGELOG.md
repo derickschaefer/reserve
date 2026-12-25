@@ -18,6 +18,8 @@ current release and v1.2.3 is in development; `v1.0.5` was the first publicly ta
   summary output.
 - Active v1.2.3 API decision register covering authentication, FRED-key
   validation, token lifecycle, authorization, and Cloudflare rollout.
+- Go toolchain modernization from 1.27.1 to 1.27.5, bringing cumulative
+  maintenance, security, networking, and runtime stability updates.
 
 **Documentation**
 

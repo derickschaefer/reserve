@@ -784,10 +784,15 @@ reserve version --format jsonl   # single line for audit streams
 Plain text output:
 
 ```bash
-reserve v1.2.2
-go      go1.27.1
+reserve v1.2.3
+go      go1.27.5
 os      darwin/arm64
 ```
+
+The v1.2.3 development cycle uses Go 1.27.5, incorporating four cumulative
+maintenance and security releases over the previous 1.27.1 baseline. The
+published installer remains pinned to the latest released version until v1.2.3
+is formally published.
 
 ---
 
