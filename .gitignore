@@ -13,6 +13,8 @@ config.json
 coverage.out
 coverage.html
 tests/benchmarks/fixtures/
+bench-go*.txt
+bench_v*.txt
 
 # Editor
 .vscode/
