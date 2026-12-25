@@ -17,8 +17,8 @@ import (
 //
 //	go build -ldflags "-X github.com/derickschaefer/reserve/cmd.Version=v1.2.3"
 //
-// Set once in the Makefile VERSION variable; never edit this string directly
-// for a release.
+// Set once in the Makefile VERSION variable; never edit this string directly for a release.
+
 var Version = "v1.2.3"
 
 // versionInfo is the structured payload for --format json output.
