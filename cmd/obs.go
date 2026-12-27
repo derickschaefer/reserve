@@ -6,6 +6,7 @@ package cmd
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 	"time"
 
@@ -148,28 +149,25 @@ var obsGetCmd = &cobra.Command{
 			return nil
 		}
 
-		// Multiple series: fetch concurrently, output sequentially
 		results, warnings, anyCache := batchGetObs(cmd.Context(), deps, ids, opts, src)
 		if format == render.FormatTable || format == "" {
-			printSimpleTable(cmd.OutOrStdout(), []string{"SERIES", "DATE", "VALUE"}, func(add func(...string)) {
-				for _, data := range results {
-					for _, obs := range data.Obs {
-						add(data.SeriesID, obs.Date.Format("2006-01-02"), obs.ValueRaw)
+			return writeMultiSeriesTable(cmd, globalFlags.Out,
+				[]string{"SERIES", "DATE", "VALUE"},
+				func(add func(...string)) {
+					for _, data := range results {
+						for _, obs := range data.Obs {
+							add(data.SeriesID, obs.Date.Format("2006-01-02"), obs.ValueRaw)
+						}
 					}
-				}
-			})
-			for _, w := range warnings {
-				fmt.Fprintf(cmd.OutOrStdout(), "⚠  %s\n", w)
-			}
-			if footer := obsCitationFooter(results); footer != "" {
-				fmt.Fprintln(cmd.OutOrStdout())
-				fmt.Fprintln(cmd.OutOrStdout(), footer)
-			}
-			return nil
+				},
+				warnings,
+				obsCitationFooter(results),
+			)
 		}
 
+		batch := make([]*model.Result, 0, len(results))
 		for _, data := range results {
-			result := &model.Result{
+			batch = append(batch, &model.Result{
 				Kind:        model.KindSeriesData,
 				GeneratedAt: time.Now(),
 				Command:     fmt.Sprintf("obs get %s%s", data.SeriesID, commandFrom),
@@ -180,13 +178,17 @@ var obsGetCmd = &cobra.Command{
 					DurationMs: time.Since(start).Milliseconds(),
 					Items:      len(data.Obs),
 				},
-			}
-			if err := render.RenderTo(globalFlags.Out, result, format); err != nil {
-				return err
-			}
+			})
+		}
+		if err := render.RenderAllTo(globalFlags.Out, batch, format); err != nil {
+			return err
 		}
 		if len(warnings) > 0 {
-			render.PrintFooter(obsFooterWriter(cmd, format), &model.Result{Warnings: warnings}, deps.Config.Verbose)
+			render.PrintFooter(
+				obsFooterWriter(cmd, format),
+				&model.Result{Warnings: warnings},
+				deps.Config.Verbose,
+			)
 		}
 		return nil
 	},
@@ -206,6 +208,40 @@ func obsFooterWriter(cmd *cobra.Command, format string) io.Writer {
 	default:
 		return cmd.OutOrStdout()
 	}
+}
+
+func writeMultiSeriesTable(
+	cmd *cobra.Command,
+	outPath string,
+	headers []string,
+	populate func(func(...string)),
+	warnings []string,
+	footer string,
+) error {
+	w := cmd.OutOrStdout()
+	warnWriter := cmd.OutOrStdout()
+	var f *os.File
+	if outPath != "" {
+		var err error
+		f, err = os.Create(outPath)
+		if err != nil {
+			return fmt.Errorf("creating output file: %w", err)
+		}
+		w = f
+		warnWriter = cmd.ErrOrStderr()
+	}
+	printSimpleTable(w, headers, populate)
+	for _, warn := range warnings {
+		fmt.Fprintf(warnWriter, "⚠  %s\n", warn)
+	}
+	if footer != "" {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, footer)
+	}
+	if f != nil {
+		return f.Close()
+	}
+	return nil
 }
 
 // ─── obs latest ───────────────────────────────────────────────────────────────
@@ -250,25 +286,22 @@ var obsLatestCmd = &cobra.Command{
 		}
 
 		if format == render.FormatTable || format == "" {
-			printSimpleTable(cmd.OutOrStdout(), []string{"SERIES", "DATE", "LATEST VALUE"}, func(add func(...string)) {
-				for _, r := range rows {
-					add(r.SeriesID, r.Date, r.Value)
-				}
-			})
-			for _, w := range warnings {
-				fmt.Fprintf(cmd.OutOrStdout(), "⚠  %s\n", w)
-			}
-			if footer := latestCitationFooter(rows); footer != "" {
-				fmt.Fprintln(cmd.OutOrStdout())
-				fmt.Fprintln(cmd.OutOrStdout(), footer)
-			}
-			return nil
+			return writeMultiSeriesTable(cmd, globalFlags.Out,
+				[]string{"SERIES", "DATE", "LATEST VALUE"},
+				func(add func(...string)) {
+					for _, r := range rows {
+						add(r.SeriesID, r.Date, r.Value)
+					}
+				},
+				warnings,
+				latestCitationFooter(rows),
+			)
 		}
 
-		// For other formats, build a SeriesData result per series
+		batch := make([]*model.Result, 0, len(rows))
 		for _, r := range rows {
 			data := latestRowToSeriesData(r)
-			result := &model.Result{
+			batch = append(batch, &model.Result{
 				Kind:        model.KindSeriesData,
 				GeneratedAt: time.Now(),
 				Command:     fmt.Sprintf("obs latest %s", r.SeriesID),
@@ -278,10 +311,10 @@ var obsLatestCmd = &cobra.Command{
 					DurationMs: time.Since(start).Milliseconds(),
 					Items:      1,
 				},
-			}
-			if err := render.RenderTo(globalFlags.Out, result, format); err != nil {
-				return err
-			}
+			})
+		}
+		if err := render.RenderAllTo(globalFlags.Out, batch, format); err != nil {
+			return err
 		}
 		return nil
 	},

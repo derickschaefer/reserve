@@ -59,53 +59,120 @@ func RenderTo(path string, result *model.Result, format string) error {
 	if err != nil {
 		return fmt.Errorf("creating output file: %w", err)
 	}
-	defer f.Close()
-	return Render(f, result, format)
+	if err := Render(f, result, format); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+func RenderAll(w io.Writer, results []*model.Result, format string) error {
+	if len(results) == 0 {
+		return nil
+	}
+	if len(results) == 1 {
+		return Render(w, results[0], format)
+	}
+	switch format {
+	case FormatJSON:
+		return renderJSONAll(w, results)
+	case FormatJSONL:
+		for _, r := range results {
+			if err := renderJSONL(w, r); err != nil {
+				return err
+			}
+		}
+		return nil
+	case FormatCSV:
+		return renderDelimitedAll(w, results, ',')
+	case FormatTSV:
+		return renderDelimitedAll(w, results, '\t')
+	case FormatMD, FormatTable, "":
+		for _, r := range results {
+			if err := Render(w, r, format); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return fmt.Errorf("unknown format %q: choose table|json|jsonl|csv|tsv|md", format)
+	}
+}
+
+func RenderAllTo(path string, results []*model.Result, format string) error {
+	if path == "" {
+		return RenderAll(os.Stdout, results, format)
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		return fmt.Errorf("creating output file: %w", err)
+	}
+	if err := RenderAll(f, results, format); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // ─── JSON ─────────────────────────────────────────────────────────────────────
 
+func sanitizeJSONResult(result *model.Result) any {
+	if result == nil || result.Kind != model.KindSeriesData {
+		return result
+	}
+	sd, ok := result.Data.(*model.SeriesData)
+	if !ok {
+		return result
+	}
+	type jsonObservation struct {
+		Date          time.Time `json:"date"`
+		Value         any       `json:"value"`
+		ValueRaw      string    `json:"value_raw"`
+		RealtimeStart string    `json:"realtime_start,omitempty"`
+		RealtimeEnd   string    `json:"realtime_end,omitempty"`
+	}
+	type jsonSeriesData struct {
+		SeriesID string            `json:"series_id"`
+		Meta     *model.SeriesMeta `json:"meta,omitempty"`
+		Obs      []jsonObservation `json:"observations"`
+	}
+	obs := make([]jsonObservation, 0, len(sd.Obs))
+	for _, o := range sd.Obs {
+		var v any = o.Value
+		if math.IsNaN(o.Value) {
+			v = nil
+		}
+		obs = append(obs, jsonObservation{
+			Date:          o.Date,
+			Value:         v,
+			ValueRaw:      o.ValueRaw,
+			RealtimeStart: o.RealtimeStart,
+			RealtimeEnd:   o.RealtimeEnd,
+		})
+	}
+	sanitized := *result
+	sanitized.Data = jsonSeriesData{
+		SeriesID: sd.SeriesID,
+		Meta:     sd.Meta,
+		Obs:      obs,
+	}
+	return sanitized
+}
+
 func renderJSON(w io.Writer, result *model.Result) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
-	if result != nil && result.Kind == model.KindSeriesData {
-		if sd, ok := result.Data.(*model.SeriesData); ok {
-			type jsonObservation struct {
-				Date          time.Time `json:"date"`
-				Value         any       `json:"value"`
-				ValueRaw      string    `json:"value_raw"`
-				RealtimeStart string    `json:"realtime_start,omitempty"`
-				RealtimeEnd   string    `json:"realtime_end,omitempty"`
-			}
-			type jsonSeriesData struct {
-				SeriesID string            `json:"series_id"`
-				Meta     *model.SeriesMeta `json:"meta,omitempty"`
-				Obs      []jsonObservation `json:"observations"`
-			}
-			obs := make([]jsonObservation, 0, len(sd.Obs))
-			for _, o := range sd.Obs {
-				var v any = o.Value
-				if math.IsNaN(o.Value) {
-					v = nil
-				}
-				obs = append(obs, jsonObservation{
-					Date:          o.Date,
-					Value:         v,
-					ValueRaw:      o.ValueRaw,
-					RealtimeStart: o.RealtimeStart,
-					RealtimeEnd:   o.RealtimeEnd,
-				})
-			}
-			sanitized := *result
-			sanitized.Data = jsonSeriesData{
-				SeriesID: sd.SeriesID,
-				Meta:     sd.Meta,
-				Obs:      obs,
-			}
-			return enc.Encode(sanitized)
-		}
+	return enc.Encode(sanitizeJSONResult(result))
+}
+
+func renderJSONAll(w io.Writer, results []*model.Result) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	items := make([]any, len(results))
+	for i, r := range results {
+		items[i] = sanitizeJSONResult(r)
 	}
-	return enc.Encode(result)
+	return enc.Encode(items)
 }
 
 // ─── JSONL ────────────────────────────────────────────────────────────────────
@@ -345,6 +412,57 @@ func renderDelimited(w io.Writer, result *model.Result, sep rune) error {
 		_ = cw.Write([]string{string(b)})
 	}
 
+	cw.Flush()
+	return cw.Error()
+}
+
+func renderDelimitedAll(w io.Writer, results []*model.Result, sep rune) error {
+	seriesList := make([]*model.SeriesData, 0, len(results))
+	includeCitation := false
+	for _, r := range results {
+		if r == nil || r.Kind != model.KindSeriesData {
+			for _, item := range results {
+				if err := renderDelimited(w, item, sep); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		sd, ok := r.Data.(*model.SeriesData)
+		if !ok {
+			return fmt.Errorf("unexpected data type for series_data")
+		}
+		if sd.Meta != nil && sd.Meta.CitationText != "" {
+			includeCitation = true
+		}
+		seriesList = append(seriesList, sd)
+	}
+
+	cw := csv.NewWriter(w)
+	cw.Comma = sep
+	header := []string{"series_id", "date", "value", "value_raw"}
+	if includeCitation {
+		header = append(header, "citation_text")
+	}
+	_ = cw.Write(header)
+	for _, sd := range seriesList {
+		citation := ""
+		if sd.Meta != nil {
+			citation = sd.Meta.CitationText
+		}
+		for _, obs := range sd.Obs {
+			row := []string{
+				sd.SeriesID,
+				obs.Date.Format("2006-01-02"),
+				formatValue(obs.Value),
+				obs.ValueRaw,
+			}
+			if includeCitation {
+				row = append(row, citation)
+			}
+			_ = cw.Write(row)
+		}
+	}
 	cw.Flush()
 	return cw.Error()
 }

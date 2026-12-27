@@ -5,7 +5,11 @@ package render
 
 import (
 	"bytes"
+	"encoding/csv"
+	"encoding/json"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -147,5 +151,94 @@ func TestRenderRejectsUnknownFormat(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "unknown format") {
 		t.Fatalf("expected unknown format error, got %v", err)
+	}
+}
+
+func sampleMultiSeriesResults() []*model.Result {
+	d := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	return []*model.Result{
+		{
+			Kind: model.KindSeriesData,
+			Data: &model.SeriesData{
+				SeriesID: "WALCL",
+				Meta:     &model.SeriesMeta{ID: "WALCL", CitationText: "Source: Board via FRED"},
+				Obs: []model.Observation{
+					{Date: d, Value: 6750000, ValueRaw: "6750000"},
+				},
+			},
+		},
+		{
+			Kind: model.KindSeriesData,
+			Data: &model.SeriesData{
+				SeriesID: "WTREGEN",
+				Obs: []model.Observation{
+					{Date: d, Value: math.NaN(), ValueRaw: "."},
+					{Date: d.AddDate(0, 0, 7), Value: 850000, ValueRaw: "850000"},
+				},
+			},
+		},
+	}
+}
+
+func TestRenderAllTo_JSONL_PreservesAllSeries(t *testing.T) {
+	outPath := filepath.Join(t.TempDir(), "obs.jsonl")
+	if err := RenderAllTo(outPath, sampleMultiSeriesResults(), FormatJSONL); err != nil {
+		t.Fatalf("RenderAllTo(jsonl): %v", err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read output: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("expected 3 jsonl lines, got %d:\n%s", len(lines), string(raw))
+	}
+	if !strings.Contains(lines[0], `"series_id":"WALCL"`) {
+		t.Fatalf("missing WALCL row: %s", lines[0])
+	}
+	if !strings.Contains(lines[1], `"series_id":"WTREGEN"`) {
+		t.Fatalf("missing WTREGEN row: %s", lines[1])
+	}
+}
+
+func TestRenderAllTo_CSV_SingleHeaderAllRows(t *testing.T) {
+	outPath := filepath.Join(t.TempDir(), "obs.csv")
+	if err := RenderAllTo(outPath, sampleMultiSeriesResults(), FormatCSV); err != nil {
+		t.Fatalf("RenderAllTo(csv): %v", err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read output: %v", err)
+	}
+	rows, err := csv.NewReader(bytes.NewReader(raw)).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv: %v", err)
+	}
+	if len(rows) != 4 {
+		t.Fatalf("expected 1 header + 3 rows, got %d:\n%s", len(rows), string(raw))
+	}
+	if rows[0][0] != "series_id" || rows[1][0] != "WALCL" || rows[2][0] != "WTREGEN" {
+		t.Fatalf("unexpected csv rows: %+v", rows)
+	}
+}
+
+func TestRenderAllTo_JSON_ValidArrayWithNaNAsNull(t *testing.T) {
+	outPath := filepath.Join(t.TempDir(), "obs.json")
+	if err := RenderAllTo(outPath, sampleMultiSeriesResults(), FormatJSON); err != nil {
+		t.Fatalf("RenderAllTo(json): %v", err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read output: %v", err)
+	}
+	var decoded []map[string]any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatalf("invalid json array: %v\n%s", err, string(raw))
+	}
+	if len(decoded) != 2 {
+		t.Fatalf("expected 2 results in json array, got %d", len(decoded))
+	}
+	if !strings.Contains(string(raw), `"value": null`) {
+		t.Fatalf("expected NaN encoded as null:\n%s", string(raw))
 	}
 }

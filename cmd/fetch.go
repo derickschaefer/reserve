@@ -154,8 +154,9 @@ var fetchSeriesCmd = &cobra.Command{
 			}
 		}
 
+		batch := make([]*model.Result, 0, len(datas))
 		for _, data := range datas {
-			result := &model.Result{
+			batch = append(batch, &model.Result{
 				Kind:        model.KindSeriesData,
 				GeneratedAt: time.Now(),
 				Command:     fmt.Sprintf("fetch series %s", data.SeriesID),
@@ -165,10 +166,10 @@ var fetchSeriesCmd = &cobra.Command{
 					DurationMs: time.Since(start).Milliseconds(),
 					Items:      len(data.Obs),
 				},
-			}
-			if err := render.RenderTo(globalFlags.Out, result, format); err != nil {
-				return err
-			}
+			})
+		}
+		if err := render.RenderAllTo(globalFlags.Out, batch, format); err != nil {
+			return err
 		}
 		render.PrintFooter(cmd.OutOrStdout(), &model.Result{Warnings: warnings}, deps.Config.Verbose)
 		return nil
@@ -342,8 +343,9 @@ var fetchQueryCmd = &cobra.Command{
 		opts := fred.ObsOptions{Start: fetchStart, End: fetchEnd}
 		datas, warnings, _ := batchGetObs(cmd.Context(), deps, ids, opts, liveObsSource{})
 
+		batch := make([]*model.Result, 0, len(datas))
 		for _, data := range datas {
-			result := &model.Result{
+			batch = append(batch, &model.Result{
 				Kind:        model.KindSeriesData,
 				GeneratedAt: time.Now(),
 				Command:     fmt.Sprintf("fetch query %q %s", args[0], data.SeriesID),
@@ -353,10 +355,10 @@ var fetchQueryCmd = &cobra.Command{
 					DurationMs: time.Since(start).Milliseconds(),
 					Items:      len(data.Obs),
 				},
-			}
-			if err := render.RenderTo(globalFlags.Out, result, format); err != nil {
-				return err
-			}
+			})
+		}
+		if err := render.RenderAllTo(globalFlags.Out, batch, format); err != nil {
+			return err
 		}
 		if len(warnings) > 0 {
 			render.PrintFooter(cmd.OutOrStdout(), &model.Result{Warnings: warnings}, deps.Config.Verbose)

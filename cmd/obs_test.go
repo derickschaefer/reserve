@@ -6,7 +6,9 @@ package cmd
 import (
 	"bytes"
 	"math"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -361,5 +363,45 @@ func TestCacheObsSourceFailsClosedWithoutRightsIndex(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatalf("expected compliance failure when rights index is missing")
+	}
+}
+
+func TestWriteMultiSeriesTable_WritesToOutFile(t *testing.T) {
+	outPath := filepath.Join(t.TempDir(), "table.txt")
+	cmd := &cobra.Command{}
+	var outBuf, errBuf bytes.Buffer
+	cmd.SetOut(&outBuf)
+	cmd.SetErr(&errBuf)
+
+	err := writeMultiSeriesTable(
+		cmd,
+		outPath,
+		[]string{"SERIES", "DATE", "VALUE"},
+		func(add func(...string)) {
+			add("WALCL", "2026-12-16", "6749679")
+			add("WTREGEN", "2026-12-16", "849676")
+		},
+		[]string{"partial warning"},
+		"Source: Board of Governors via FRED",
+	)
+	if err != nil {
+		t.Fatalf("writeMultiSeriesTable: %v", err)
+	}
+	raw, err := os.ReadFile(outPath)
+	if err != nil {
+		t.Fatalf("read out file: %v", err)
+	}
+	content := string(raw)
+	if !strings.Contains(content, "WALCL") || !strings.Contains(content, "WTREGEN") {
+		t.Fatalf("out file missing series rows:\n%s", content)
+	}
+	if !strings.Contains(content, "Source: Board of Governors via FRED") {
+		t.Fatalf("out file missing citation footer:\n%s", content)
+	}
+	if outBuf.Len() != 0 {
+		t.Fatalf("expected empty stdout when --out is set, got %q", outBuf.String())
+	}
+	if !strings.Contains(errBuf.String(), "partial warning") {
+		t.Fatalf("expected warning on stderr when --out is set, got %q", errBuf.String())
 	}
 }
