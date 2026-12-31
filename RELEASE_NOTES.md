@@ -1,6 +1,6 @@
 # RESERVE v1.2.3
 
-**Status:** Draft release notes
+**Status:** Published release notes
 
 RESERVE v1.2.3 refines analysis output, begins the API authentication evolution,
 and modernizes the runtime toolchain from Go 1.27.1 to Go 1.27.5.
@@ -32,12 +32,18 @@ actively maintained open-source software.
 - Workflow and analysis documentation now reflects the v1.2.3 development
   boundary.
 
+## User-facing scope
+
+- Individual enthusiasts can continue using RESERVE locally without email
+  enrollment, a FRED API key, or a RESERVE API account.
+- The API roadmap is intended to support broader structured use by educators,
+  home schoolers, economics influencers, and groups without changing the local,
+  pipe-friendly workflow for individual users.
+
 ## Known Limitations
 
 - Email enrollment, FRED-key validation, RESERVE token issuance, secure token
   storage, and authenticated API enforcement remain design-stage work.
-- The published update manifest remains on v1.2.2 until v1.2.3 is formally
-  released.
 - Remote workflow installation, publishing, private repositories, and remote
   execution remain outside this release.
 

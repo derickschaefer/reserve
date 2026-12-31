@@ -2,13 +2,13 @@
 
 All notable changes to `reserve` are documented here.
 
-The project uses **[Semantic Versioning](https://semver.org/)**. `v1.2.2` is the
-current release and v1.2.3 is in development; `v1.0.5` was the first publicly tagged release. Prior versions are documented under
+The project uses **[Semantic Versioning](https://semver.org/)**. `v1.2.3` is the
+current release; `v1.0.5` was the first publicly tagged release. Prior versions are documented under
 [Development History](#development-history) for auditability.
 
 ---
 
-### v1.2.3 — In development — Analysis refinement and API authentication design
+### v1.2.3 — 2026-12-31 — Analysis refinement and API authentication design
 
 **Added**
 

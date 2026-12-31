@@ -82,7 +82,7 @@ Federal Reserve Bank of St. Louis FRED® API.
 - ✅ Integration tests for core workflows
 - ✅ Registry API client tests for catalog, collection, workflow retrieval, and bearer-token behavior
 - 🚧 Expanding rendering coverage
-- 🚧 Authentication, FRED-key enrollment, token lifecycle, and Cloudflare API tests planned for v1.2.3 implementation
+- 🚧 Authentication, FRED-key enrollment, token lifecycle, and Cloudflare API tests remain future API work
 
 ---
 
@@ -121,7 +121,7 @@ curl -fsSL https://download.reservecli.dev/install.sh | sh
 Pinned version:
 
 ```bash
-curl -fsSL https://download.reservecli.dev/install.sh | sh -s v1.2.2
+curl -fsSL https://download.reservecli.dev/install.sh | sh -s v1.2.3
 ```
 
 Windows PowerShell:
@@ -791,10 +791,8 @@ go      go1.27.5
 os      darwin/arm64
 ```
 
-The v1.2.3 development cycle uses Go 1.27.5, incorporating four cumulative
-maintenance and security releases over the previous 1.27.1 baseline. The
-published installer remains pinned to the latest released version until v1.2.3
-is formally published.
+v1.2.3 uses Go 1.27.5, incorporating four cumulative maintenance and security
+releases over the previous 1.27.1 baseline.
 
 ---
 

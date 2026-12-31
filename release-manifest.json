@@ -1,15 +1,15 @@
 {
-  "latest_version": "v1.2.2",
-  "published_at": "2026-09-15T00:00:00Z",
+  "latest_version": "v1.2.3",
+  "published_at": "2026-12-31T00:00:00Z",
   "download_url": "https://download.reservecli.dev/install.sh",
-  "release_url": "https://github.com/derickschaefer/reserve/releases/tag/v1.2.2",
-  "summary": "Adds a read-only CLI preview of the official reserve-workflows catalog through the permanent RESERVE workflow API.",
+  "release_url": "https://github.com/derickschaefer/reserve/releases/tag/v1.2.3",
+  "summary": "Refines analysis summaries, modernizes the Go runtime, and documents the next stage of the RESERVE workflow API.",
   "highlights": [
-    "Adds reserve workflow browse commands for the complete catalog or one collection",
-    "Adds reserve workflow get for versioned official workflow YAML retrieval",
-    "Uses the permanent https://api.reservecli.dev/v1 API boundary with table, JSON, and raw YAML output",
-    "Keeps the preview read-only and separate from local workflow installation or execution",
-    "Defers verified-email enrollment, FRED-key validation, RESERVE tokens, and authenticated access to v1.2.3"
+    "Adds repeatable --exclude FIELD flags to reserve analyze summary without removing observations or changing calculations",
+    "Supports summary-column exclusions across table, JSON, JSONL, grouped, rolling, alias, and validation paths",
+    "Upgrades the Go toolchain from 1.27.1 to 1.27.5 for cumulative maintenance, security, networking, and runtime updates",
+    "Documents the authentication, FRED-key enrollment, token, authorization, and Cloudflare decisions required for the next API stage",
+    "Keeps individual use local and unauthenticated; email enrollment, FRED keys, and authenticated API access remain future capabilities"
   ],
   "severity": "info",
   "update_instructions": "Download the latest release from the GitHub releases page or rerun the install script from download.reservecli.dev."
