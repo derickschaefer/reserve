@@ -13,7 +13,7 @@ current release; `v1.0.5` was the first publicly tagged release. Prior versions 
 **Added**
 
 - Repeatable `reserve analyze summary --exclude FIELD` flags for omitting
-  presentation columns without removing observations or changing calculations.
+  presentation columns without removing underlying ebservations or changing calculations.
 - Exclusion support across table, JSON, JSONL, `--by-series`, and rolling
   summary output.
 - Active v1.2.3 API decision register covering authentication, FRED-key
